@@ -1,0 +1,25 @@
+# Example gate policy. Thresholds are [warn, fail] pairs.
+[gate]
+fail_on = "fail"
+ks_alpha = 0.01
+
+[thresholds]
+psi = [0.10, 0.25]
+ks_statistic = [0.10, 0.20]
+js_divergence = [0.05, 0.10]
+unseen_category_rate = [0.01, 0.05]
+missing_rate_delta = [0.02, 0.05]
+
+# Latency is naturally noisier than utilisation; give it wider bands
+# instead of weakening the global policy for every feature.
+[features.request_latency_ms.thresholds]
+psi = [0.15, 0.35]
+mean_shift_std = [0.40, 0.80]
+
+# Waivers suppress one check on one feature until a date, with a reason.
+# An expired waiver becomes a warning finding instead of rotting silently.
+# [[waivers]]
+# feature = "region"
+# check = "unseen_category_rate"
+# expires = "2027-01-31"
+# reason = "ap-south rollout approved in the capacity plan"
