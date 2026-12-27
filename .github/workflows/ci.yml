@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install test tooling
+        run: pip install pytest ruff
+      - name: Lint
+        run: ruff check src tests examples
+      - name: Test
+        run: python -m pytest -q
+      - name: Demo smoke test (stable passes, drifted fails the gate)
+        run: |
+          pip install .
+          python examples/generate_demo.py
+          feature-drift-guard profile examples/reference.csv --out profile.json
+          feature-drift-guard check profile.json examples/current-stable.csv --policy examples/policy.toml
+          if feature-drift-guard check profile.json examples/current-drifted.csv --policy examples/policy.toml; then
+            echo "drifted demo unexpectedly passed the gate" && exit 1
+          fi
